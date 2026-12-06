@@ -1,0 +1,422 @@
+@theme inline {
+  --color-ink: #0a0b09;
+  --color-pine: #111d17;
+  --color-bone: #ece8df;
+  --color-sage: #8b9886;
+  --color-ember: #c8692a;
+  --font-display: var(--font-instrument), var(--font-tiro), Georgia, serif;
+  --font-deva: var(--font-tiro), serif;
+  --font-ui: var(--font-geist), var(--font-tiro), system-ui, sans-serif;
+}
+
+.glass {
+  background: rgba(17, 29, 23, 0.42);
+  -webkit-backdrop-filter: blur(22px) saturate(120%);
+  backdrop-filter: blur(22px) saturate(120%);
+  border: 1px solid rgba(236, 232, 223, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 30px 80px rgba(0, 0, 0, 0.45);
+}
+
+.glass-soft {
+  /* Floating card over the smoke: dark, lightly frosted, hairline edge. */
+  background: rgba(10, 11, 9, 0.5);
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
+  backdrop-filter: blur(12px) saturate(115%);
+  border: 1px solid rgba(236, 232, 223, 0.09);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+
+.grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+@keyframes ember-ignite {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes typing-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.ember-ignite {
+  animation: ember-ignite 1s ease-out both;
+}
+
+.typing-dot {
+  animation: typing-dot 1.8s ease-in-out infinite;
+}
+
+.typing-ember {
+  animation: glow-breathe 2.4s ease-in-out infinite;
+  box-shadow: 0 0 10px 2px rgba(200, 105, 42, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ember-ignite,
+  .typing-dot,
+  .typing-ember {
+    animation: none;
+  }
+}
+
+/* ---------- Scene geometry ----------
+   The photo is 1408 x 768. Its ember sits at 20.8% from the top, the stone base ends at about 91%.
+   --tip must match lib/scene-geometry.ts. The stick is sized so the base lands near the bottom edge. */
+:root {
+  --tip: 66dvh;
+  --base: 99dvh;
+}
+
+@media (max-width: 639px) {
+  :root {
+    --tip: 64dvh;
+    --base: 97dvh;
+  }
+}
+
+.incense-stick {
+  --stick-h: calc((var(--base) - var(--tip)) / 0.702);
+  position: absolute;
+  left: 50%;
+  top: calc(var(--tip) - var(--stick-h) * 0.208);
+  height: var(--stick-h);
+  aspect-ratio: 1408 / 768;
+  transform: translateX(-50%);
+  mix-blend-mode: screen;
+  /* The photo's backdrop is near-black but not pure black: fade everything except the stick and its stone. */
+  -webkit-mask-image: radial-gradient(ellipse 15% 58% at 50% 56%, #000 55%, transparent 100%);
+  mask-image: radial-gradient(ellipse 15% 58% at 50% 56%, #000 55%, transparent 100%);
+  animation: stick-appear 2.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.incense-glow {
+  position: absolute;
+  left: 50%;
+  top: var(--tip);
+  width: min(90vw, 760px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(200, 105, 42, 0.07) 0%, rgba(200, 105, 42, 0.025) 32%, transparent 62%);
+  animation: glow-breathe 7s ease-in-out infinite;
+}
+
+.scene-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 58%, transparent 45%, rgba(0, 0, 0, 0.7) 100%),
+    linear-gradient(to bottom, rgba(10, 11, 9, 0.55) 0%, transparent 18%);
+}
+
+@keyframes stick-appear {
+  from {
+    opacity: 0;
+    filter: brightness(0.4);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@keyframes glow-breathe {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .incense-stick,
+  .incense-glow {
+    animation: none;
+  }
+}
+
+/* ---------- Floating conversation ---------- */
+.convo-messages {
+  --header-h: calc(env(safe-area-inset-top) + 3.75rem);
+  position: absolute;
+  inset: var(--header-h) 0 auto 0;
+  height: calc(var(--tip) - 2.25rem - var(--header-h));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* Older messages dissolve upward into the smoke. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 96%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 96%, transparent 100%);
+  transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.convo-messages::-webkit-scrollbar {
+  display: none;
+}
+
+.convo-dock {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 0 max(1rem, env(safe-area-inset-bottom));
+}
+
+/* Phones: while typing, the keyboard takes the lower half, so messages use everything above the input. */
+@media (max-width: 639px) {
+  .convo:has(#chat-input:focus) .convo-messages {
+    height: calc(100% - var(--dock-h, 8rem) - var(--header-h));
+  }
+}
+
+.smoke-copy {
+  text-shadow:
+    0 1px 2px rgba(10, 11, 9, 0.9),
+    0 0 22px rgba(10, 11, 9, 0.85);
+}
+
+.user-line {
+  text-shadow: 0 0 18px rgba(10, 11, 9, 0.9);
+}
+
+.user-line::before {
+  content: '';
+  display: inline-block;
+  width: 1.4rem;
+  height: 1px;
+  margin-right: 0.7rem;
+  vertical-align: middle;
+  background: rgba(236, 232, 223, 0.25);
+}
+
+.chip {
+  background: rgba(10, 11, 9, 0.45);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(236, 232, 223, 0.14);
+  transition:
+    border-color 0.5s ease,
+    color 0.5s ease,
+    background-color 0.5s ease;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: rgba(200, 105, 42, 0.6);
+  background: rgba(200, 105, 42, 0.08);
+}
+
+.composer {
+  background: rgba(10, 11, 9, 0.58);
+  -webkit-backdrop-filter: blur(16px) saturate(115%);
+  backdrop-filter: blur(16px) saturate(115%);
+  border: 1px solid rgba(236, 232, 223, 0.12);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  transition: border-color 0.6s ease;
+}
+
+.composer:focus-within {
+  border-color: rgba(200, 105, 42, 0.55);
+}
+
+.edge-fade-x {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 1.25rem, #000 calc(100% - 1.25rem), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 1.25rem, #000 calc(100% - 1.25rem), transparent 100%);
+}
+
+.intro-om {
+  top: calc(var(--tip) * 0.4);
+  text-shadow: 0 0 40px rgba(10, 11, 9, 0.9);
+}
+
+/* Product pack renders */
+.pack-scene {
+  container-type: size;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 38%, rgba(236, 232, 223, 0.07), transparent 70%),
+    linear-gradient(to top, #0d0e0b 0%, #0d0e0b 15%, #171814 15.2%, #141511 100%);
+}
+
+.pack-wrap {
+  margin-bottom: 13cqh;
+  transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pack-tall {
+  width: 36cqw;
+  height: 64cqh;
+}
+
+.pack-box {
+  width: 52cqw;
+  height: 44cqh;
+}
+
+.pack-pouch {
+  width: 54cqw;
+  height: 58cqh;
+}
+
+.pack-face {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  color: var(--ink);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0) 14%, rgba(255, 255, 255, 0.05) 50%, rgba(0, 0, 0, 0) 86%, rgba(0, 0, 0, 0.28)),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.12)),
+    var(--paper);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 2.4cqh 4cqh rgba(0, 0, 0, 0.45);
+}
+
+.pack-pouch .pack-face {
+  border-top: 3.2cqh solid color-mix(in srgb, var(--paper) 78%, #000);
+}
+
+.pack-frame {
+  position: absolute;
+  inset: 7cqw 3.4cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  padding: 3cqw 2.4cqw;
+  text-align: center;
+}
+
+.pack-tall .pack-frame {
+  inset: 3.2cqw 2.6cqw;
+}
+
+.pack-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9cqw;
+  font-family: var(--font-geist), system-ui, sans-serif;
+  font-size: 1.7cqw;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pack-dot {
+  width: 0.9cqw;
+  height: 0.9cqw;
+  border-radius: 999px;
+  background: #c8692a;
+}
+
+.pack-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4cqw;
+}
+
+.pack-no {
+  font-family: var(--font-instrument), Georgia, serif;
+  font-style: italic;
+  font-size: 2.6cqw;
+  opacity: 0.75;
+}
+
+.pack-name {
+  font-family: var(--font-instrument), Georgia, serif;
+  font-size: 5.4cqw;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.pack-tall .pack-name {
+  font-size: 4.6cqw;
+}
+
+.pack-kind,
+.pack-foot {
+  font-family: var(--font-geist), system-ui, sans-serif;
+  font-size: 1.5cqw;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.pack-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1cqw;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  padding-top: 1.6cqw;
+}
+
+.pack-sticks {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  display: flex;
+  gap: 1.6cqw;
+  transform: translateX(-50%);
+}
+
+.pack-sticks span {
+  display: block;
+  width: 0.8cqw;
+  border-radius: 0.4cqw 0.4cqw 0 0;
+  background: linear-gradient(to bottom, #2c211a, #3d2e22);
+}
+
+.pack-sticks span:nth-child(1) {
+  height: 10cqh;
+  transform: rotate(-4deg);
+}
+
+.pack-sticks span:nth-child(2) {
+  height: 14cqh;
+}
+
+.pack-sticks span:nth-child(3) {
+  height: 12cqh;
+  transform: rotate(3deg);
+}
+
+.pack-sticks span:nth-child(4) {
+  height: 9cqh;
+  transform: rotate(6deg);
+}
+
+.pack-shadow {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  bottom: -3.4cqh;
+  height: 6cqh;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.6), transparent 70%);
+}
+
+.group:hover .pack-wrap {
+  transform: translateY(-1.4cqh);
+}
