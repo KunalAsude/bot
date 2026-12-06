@@ -4,6 +4,7 @@ void main(){gl_Position=vec4(position,0.,1.);}`
 export const SMOKE_FRAGMENT = `precision highp float;
 uniform vec2 uOrigin; uniform float uScale; uniform float uTime;
 uniform vec2 uMouse; uniform float uWind; uniform float uEmber; uniform float uAlpha; uniform float uReach;
+uniform vec3 uTint; uniform float uDensity;
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
@@ -30,8 +31,8 @@ void main(){
     dens*=smoothstep(-.004,.018,h)*(1.-smoothstep(.38,1.05,h+w.y*.35));
     dens*=mix(.95,.6,turb);
     dens*=1.-smoothstep(uReach-.32,uReach,h);
-    a=clamp(dens,0.,1.)*.8;
-    col=mix(vec3(.88,.86,.82),vec3(.68,.72,.77),smoothstep(.08,.8,h))*a;
+    a=clamp(dens*uDensity,0.,1.)*.8;
+    col=mix(vec3(.88,.86,.82),vec3(.68,.72,.77),smoothstep(.08,.8,h))*uTint*a;
   }
   float r=length(frag-uOrigin)/uScale;
   float flick=.8+.2*noise(vec2(t*7.,1.7))+.08*sin(t*23.);

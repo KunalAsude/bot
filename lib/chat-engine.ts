@@ -3,6 +3,7 @@ import { FAQS, type FaqItem } from '@/data/faq'
 import { GROUP_OF, GROUPS, PRODUCTS, PRODUCT_BY_ID, productsInGroup } from '@/data/products'
 import { clampQty, createOrderId, linesTotal, priceLines } from '@/lib/commerce'
 import { lookupCity } from '@/lib/pincodes'
+import { newestFirst, ritualFor } from '@/lib/ritual'
 import { leadShareUrl, talkOnWhatsappUrl } from '@/lib/whatsapp'
 import type {
   Action,
@@ -372,6 +373,16 @@ function answerFinderText(text: string, flow: Extract<Flow, { name: 'finder' }>)
 
 function askCheckout(step: CheckoutStep, draft: Draft): Reply[] {
   switch (step) {
+    case 'saved': {
+      const saved = draft.saved
+      if (!saved) return [say('coName')]
+      return [
+        sayWith('coSameAddress', { name: { raw: saved.name }, city: { raw: saved.city ?? saved.pincode } }, [
+          chip('coYesSame', { t: 'saved', use: true }),
+          chip('coChange', { t: 'saved', use: false }),
+        ]),
+      ]
+    }
     case 'name':
       return [say('coName')]
     case 'mobile':
@@ -410,7 +421,22 @@ function startCheckout(ctx: EngineContext): EngineResult {
   if (ctx.cart.length === 0) return done(IDLE, [say('coEmpty', [browseChip()])])
   const lines = priceLines(ctx.cart)
   const draft: Draft = { lines, total: linesTotal(lines) }
+  // A returning customer is asked once whether to reuse the details from their last order.
+  if (ctx.customer) {
+    const withSaved: Draft = { ...draft, saved: ctx.customer }
+    return done({ name: 'checkout', step: 'saved', draft: withSaved }, askCheckout('saved', withSaved))
+  }
   return done({ name: 'checkout', step: 'name', draft }, [...askCheckout('name', draft), say('coHint')])
+}
+
+/** Fills the draft from the remembered details, or keeps only name and mobile and asks for a new address. */
+function useSavedDetails(draft: Draft, reuse: boolean): EngineResult {
+  const saved = draft.saved
+  if (!saved) return checkoutFlow('name', draft)
+  const { saved: _saved, ...rest } = draft
+  if (!reuse) return checkoutFlow('address', { ...rest, name: saved.name, mobile: saved.mobile })
+  const next: Draft = { ...rest, name: saved.name, mobile: saved.mobile, address: saved.address, pincode: saved.pincode, city: saved.city }
+  return done({ name: 'checkout', step: 'payment', draft: next }, askCheckout('payment', next))
 }
 
 function placeOrder(draft: Draft, ctx: EngineContext): EngineResult {
@@ -442,6 +468,11 @@ function placeOrder(draft: Draft, ctx: EngineContext): EngineResult {
 function answerCheckout(raw: string, text: string, flow: Extract<Flow, { name: 'checkout' }>, ctx: EngineContext): EngineResult {
   const { step, draft } = flow
   const fail = (key: CopyKey) => done(flow, [say(key), ...askCheckout(step, draft)])
+  if (step === 'saved') {
+    if (includesPhrase(text, PHRASES.changeAddress)) return useSavedDetails(draft, false)
+    if (includesPhrase(text, PHRASES.confirm)) return useSavedDetails(draft, true)
+    return done(flow, [say('fallback'), ...askCheckout(step, draft)])
+  }
   if (step !== 'name' && includesPhrase(text, PHRASES.changeAddress)) {
     return checkoutFlow('address', draft)
   }
@@ -855,6 +886,11 @@ function handleAction(action: Action, ctx: EngineContext): EngineResult {
       if (flow.name !== 'checkout' || flow.step !== 'payment') return askCurrent(ctx)
       return checkoutFlow('review', { ...flow.draft, payment: action.method })
     }
+    case 'saved': {
+      const { flow } = ctx
+      if (flow.name !== 'checkout' || flow.step !== 'saved') return askCurrent(ctx)
+      return useSavedDetails(flow.draft, action.use)
+    }
     case 'edit': {
       const { flow } = ctx
       if (flow.name !== 'checkout') return askCurrent(ctx)
@@ -887,6 +923,22 @@ function handleAction(action: Action, ctx: EngineContext): EngineResult {
   }
 }
 
+/** After an add, one gentle "complete the ritual" chip joins the receipt's quick replies (never more than one). */
+function withRitual(result: EngineResult, ctx: EngineContext): EngineResult {
+  const added = result.effects.find((effect) => effect.t === 'add')
+  if (added?.t !== 'add') return result
+  const next = new Map(ctx.cart.map((line) => [line.id, line.qty]))
+  next.set(added.id, (next.get(added.id) ?? 0) + added.qty)
+  const ritual = ritualFor(newestFirst([...next].map(([id, qty]) => ({ id, qty })), added.id))
+  const last = result.replies.at(-1)
+  if (!ritual || !last?.chips) return result
+  const suggestion: Chip = { label: ritual.label, action: { t: 'know', id: ritual.id } }
+  const [first, ...others] = last.chips
+  const chips = first ? [first, suggestion, ...others] : [suggestion]
+  return { ...result, replies: [...result.replies.slice(0, -1), { ...last, chips }] }
+}
+
 export function respond(input: EngineInput, ctx: EngineContext): EngineResult {
-  return input.kind === 'action' ? handleAction(input.action, ctx) : handleText(input.text, ctx)
+  const result = input.kind === 'action' ? handleAction(input.action, ctx) : handleText(input.text, ctx)
+  return withRitual(result, ctx)
 }

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { SMOKE_FRAGMENT, SMOKE_VERTEX } from '@/components/scene/smoke-shaders'
 import { tipRatio } from '@/lib/scene-geometry'
+import { NEUTRAL_TINT, smokeTintFor } from '@/lib/smoke-tint'
+import { useFxStore } from '@/lib/store'
 
 // The plume rises almost to the top of the screen, through the floating conversation.
 const PLUME_REACH = 0.94
@@ -14,6 +16,10 @@ const REACH_SETTLED = 1.45
 const EMBER_IDLE = 1
 const EMBER_BUSY = 1.35
 const TILT_GAIN = 0.6
+const GUST = 0.35
+// The tint eases in over about 3 s and returns to neutral after 20 s.
+const TINT_EASE = 0.02
+const TINT_HOLD_MS = 20_000
 
 interface TiltPermissionEvent {
   requestPermission?: () => Promise<'granted' | 'denied'>
@@ -87,6 +93,8 @@ export function SmokeCanvas({ busy }: { busy: boolean }) {
       ember: gl.getUniformLocation(program, 'uEmber'),
       alpha: gl.getUniformLocation(program, 'uAlpha'),
       reach: gl.getUniformLocation(program, 'uReach'),
+      tint: gl.getUniformLocation(program, 'uTint'),
+      density: gl.getUniformLocation(program, 'uDensity'),
     }
 
     const coarsePointer = window.matchMedia('(pointer: coarse)')
@@ -97,6 +105,11 @@ export function SmokeCanvas({ busy }: { busy: boolean }) {
     let windTarget = 0
     let wind = 0
     let ember = EMBER_IDLE
+    let tint: number[] = [...NEUTRAL_TINT.rgb]
+    let tintTarget: number[] = [...NEUTRAL_TINT.rgb]
+    let density = 1
+    let densityTarget = 1
+    let tintTimer = 0
     let frame = 0
     const startedAt = performance.now()
 
@@ -107,7 +120,7 @@ export function SmokeCanvas({ busy }: { busy: boolean }) {
       canvas.width = width
       canvas.height = height
       gl.viewport(0, 0, width, height)
-      const tip = tipRatio()
+      const tip = tipRatio() + useFxStore.getState().tipShift
       gl.uniform2f(uniforms.origin, width / 2, height * (1 - tip))
       gl.uniform1f(uniforms.scale, height * tip * PLUME_REACH)
     }
@@ -116,6 +129,8 @@ export function SmokeCanvas({ busy }: { busy: boolean }) {
       gl.uniform1f(uniforms.time, seconds + 8)
       gl.uniform2f(uniforms.mouse, mouse[0], mouse[1])
       gl.uniform1f(uniforms.wind, wind)
+      gl.uniform3f(uniforms.tint, tint[0], tint[1], tint[2])
+      gl.uniform1f(uniforms.density, density)
       gl.uniform1f(uniforms.ember, ember * (settled ? 1 : ease(seconds, EMBER_IGNITE_S)))
       gl.uniform1f(uniforms.alpha, settled ? 1 : ease(seconds, SMOKE_APPEAR_S))
       gl.uniform1f(uniforms.reach, settled ? REACH_SETTLED : 0.05 + (REACH_SETTLED - 0.05) * ease(seconds, SMOKE_RISE_S))
@@ -126,6 +141,8 @@ export function SmokeCanvas({ busy }: { busy: boolean }) {
     const tick = () => {
       windTarget *= 0.94
       wind += (windTarget - wind) * 0.1
+      tint = tint.map((value, index) => value + (tintTarget[index] - value) * TINT_EASE)
+      density += (densityTarget - density) * TINT_EASE
       ember += ((busyRef.current ? EMBER_BUSY : EMBER_IDLE) - ember) * 0.04
       draw((performance.now() - startedAt) / 1000)
       frame = requestAnimationFrame(tick)
@@ -169,6 +186,23 @@ export function SmokeCanvas({ busy }: { busy: boolean }) {
         })
         .catch(() => undefined)
     }
+    // Each item that lands in the bag sways the plume once, alternating sides.
+    const stopFx = useFxStore.subscribe((state, previous) => {
+      if (state.gust !== previous.gust && !reducedMotion.matches) {
+        windTarget = clamp(windTarget + (state.gust % 2 === 0 ? -GUST : GUST), -1, 1)
+      }
+      if (state.tipShift !== previous.tipShift) resize()
+      if (state.tintAt !== previous.tintAt && !reducedMotion.matches) {
+        const next = smokeTintFor(state.tintId)
+        tintTarget = [...next.rgb]
+        densityTarget = next.density
+        window.clearTimeout(tintTimer)
+        tintTimer = window.setTimeout(() => {
+          tintTarget = [...NEUTRAL_TINT.rgb]
+          densityTarget = 1
+        }, TINT_HOLD_MS)
+      }
+    })
     const handleContextLost = (event: Event) => {
       event.preventDefault()
       stopLoop()
@@ -186,6 +220,8 @@ export function SmokeCanvas({ busy }: { busy: boolean }) {
 
     return () => {
       stopLoop()
+      stopFx()
+      window.clearTimeout(tintTimer)
       window.removeEventListener('resize', handleResize)
       window.removeEventListener('pointermove', handlePointerMove)
       window.removeEventListener('deviceorientation', handleTilt)

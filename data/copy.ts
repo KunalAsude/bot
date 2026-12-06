@@ -17,6 +17,43 @@ export const copy = {
     hi: 'ॐ साई राम 🙏 साई तत्त्व में आपका स्वागत है। मैं सहायक हूँ। बताइए, मैं आपकी क्या सेवा करूँ?',
     mr: 'ॐ साई राम 🙏 साई तत्त्व मध्ये आपले स्वागत आहे. मी सहायक. सांगा, मी आपली काय सेवा करू?',
   },
+  menuForget: { en: 'Forget my details', hi: 'मेरी जानकारी भूल जाएँ', mr: 'माझी माहिती विसरा' },
+  coSameAddress: {
+    en: 'Welcome back, {name}. Shall I deliver to the same address in {city}?',
+    hi: 'फिर से स्वागत है, {name}। क्या मैं {city} में उसी पते पर भेज दूँ?',
+    mr: 'पुन्हा स्वागत, {name}. {city} मधील त्याच पत्त्यावर पाठवू का?',
+  },
+  coYesSame: { en: 'Yes, same address', hi: 'हाँ, वही पता', mr: 'हो, तोच पत्ता' },
+  coChange: { en: 'Change', hi: 'बदलें', mr: 'बदला' },
+  ritualChip: { en: 'Complete the ritual: {name}', hi: 'पूजा पूरी करें: {name}', mr: 'पूजा पूर्ण करा: {name}' },
+  ritualGift: {
+    en: 'A second gift box for family',
+    hi: 'परिवार के लिए एक और गिफ्ट बॉक्स',
+    mr: 'कुटुंबासाठी आणखी एक गिफ्ट बॉक्स',
+  },
+  freeShipLine: { en: 'Add {amount} more for free delivery', hi: 'मुफ़्त डिलीवरी के लिए {amount} और जोड़ें', mr: 'मोफत डिलिव्हरीसाठी आणखी {amount} जोडा' },
+  menuSound: { en: 'Sound', hi: 'ध्वनि', mr: 'ध्वनी' },
+  menuListen: { en: 'Listen to replies', hi: 'उत्तर सुनें', mr: 'उत्तरे ऐका' },
+  greetMorning: {
+    en: "ॐ साई राम 🙏 Shubh prabhat. Welcome to Sai Tattva. I'm Sahayak. How may I help you today?",
+    hi: 'ॐ साई राम 🙏 शुभ प्रभात। साई तत्त्व में आपका स्वागत है। मैं सहायक हूँ। बताइए, मैं आपकी क्या सेवा करूँ?',
+    mr: 'ॐ साई राम 🙏 शुभ प्रभात. साई तत्त्व मध्ये आपले स्वागत आहे. मी सहायक. सांगा, मी आपली काय सेवा करू?',
+  },
+  greetEvening: {
+    en: "ॐ साई राम 🙏 Shubh sandhya. Welcome to Sai Tattva. I'm Sahayak. How may I help you this evening?",
+    hi: 'ॐ साई राम 🙏 शुभ संध्या। साई तत्त्व में आपका स्वागत है। मैं सहायक हूँ। बताइए, मैं आपकी क्या सेवा करूँ?',
+    mr: 'ॐ साई राम 🙏 शुभ संध्याकाळ. साई तत्त्व मध्ये आपले स्वागत आहे. मी सहायक. सांगा, मी आपली काय सेवा करू?',
+  },
+  greetNight: {
+    en: "ॐ साई राम 🙏 Peaceful night. Welcome to Sai Tattva. I'm Sahayak. How may I help you?",
+    hi: 'ॐ साई राम 🙏 शांत रात्रि। साई तत्त्व में आपका स्वागत है। मैं सहायक हूँ। बताइए, मैं आपकी क्या सेवा करूँ?',
+    mr: 'ॐ साई राम 🙏 शांत रात्र. साई तत्त्व मध्ये आपले स्वागत आहे. मी सहायक. सांगा, मी आपली काय सेवा करू?',
+  },
+  aartiHint: {
+    en: "It's nearly time for aarti. Would you like to see our Kapoor Dani?",
+    hi: 'आरती का समय होने वाला है। क्या आप हमारी कपूर दानी देखना चाहेंगे?',
+    mr: 'आरतीची वेळ होत आली आहे. आपल्याला आमची कापूर दाणी पाहायला आवडेल का?',
+  },
   fallback: {
     en: "Forgive me, I didn't quite understand. You can choose from the options below, or tell me in your own words.",
     hi: 'क्षमा करें, मैं ठीक से समझ नहीं पाया। नीचे दिए विकल्पों में से चुनें, या अपने शब्दों में बताइए।',

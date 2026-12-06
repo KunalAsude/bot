@@ -1,10 +1,12 @@
 'use client'
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { MoreHorizontal, RotateCcw, ShoppingBag } from 'lucide-react'
+import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion'
+import { Eraser, Headphones, MoreHorizontal, RotateCcw, ShoppingBag, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { sendInput } from '@/lib/chat-actions'
-import { useCartStore, useChatStore } from '@/lib/store'
+import { initSound } from '@/lib/sound'
+import { speechSupported } from '@/lib/speech'
+import { useCartStore, useChatStore, useFxStore, usePrefsStore } from '@/lib/store'
 import { resolveText } from '@/lib/text'
 import type { Lang } from '@/lib/types'
 import { talkOnWhatsappUrl } from '@/lib/whatsapp'
@@ -23,8 +25,38 @@ export function TopBar() {
   const cart = useCartStore((state) => state.cart)
   const count = cart.reduce((total, line) => total + line.qty, 0)
   const reducedMotion = useReducedMotion()
+  // Items still flying to the bag don't count yet; the badge rolls up when they land.
+  const held = useFxStore((state) => state.held)
+  const bagPulse = useFxStore((state) => state.bagPulse)
+  const shown = Math.max(0, count - held)
+  const previousShown = useRef(shown)
+  const direction = shown >= previousShown.current ? 1 : -1
+  const bump = useAnimationControls()
+  const glow = useAnimationControls()
   const [menuOpen, setMenuOpen] = useState(false)
+  const sound = usePrefsStore((state) => state.sound)
+  const setSound = usePrefsStore((state) => state.setSound)
+  const listen = usePrefsStore((state) => state.listen)
+  const setListen = usePrefsStore((state) => state.setListen)
+  const [canSpeak, setCanSpeak] = useState(false)
+  const hasCustomer = usePrefsStore((state) => state.customer !== null)
+  const forgetCustomer = usePrefsStore((state) => state.forgetCustomer)
+
+  useEffect(() => {
+    setCanSpeak(speechSupported())
+    return initSound()
+  }, [])
   const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    previousShown.current = shown
+  }, [shown])
+
+  useEffect(() => {
+    if (bagPulse === 0 || reducedMotion) return
+    void bump.start({ scale: [1, 1.1, 1], transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } })
+    void glow.start({ opacity: [0, 0.55, 0], scale: [0.9, 1.15, 1.15], transition: { duration: 0.9, ease: [0.16, 1, 0.3, 1] } })
+  }, [bagPulse, reducedMotion, bump, glow])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -80,29 +112,53 @@ export function TopBar() {
           ))}
         </div>
 
-        <button
+        <motion.button
           type="button"
+          data-bag-target=""
+          animate={bump}
           disabled={busy}
           onClick={openCart}
           aria-label={resolveText({ k: 'cartPill', v: { count } }, lang)}
           className="relative grid size-11 place-items-center text-bone transition-colors duration-500 hover:text-ember focus-visible:outline-2 focus-visible:outline-ember disabled:opacity-60"
         >
-          <ShoppingBag aria-hidden="true" className="size-[19px]" strokeWidth={1.5} />
+          <motion.span
+            aria-hidden="true"
+            animate={glow}
+            initial={{ opacity: 0 }}
+            className="pointer-events-none absolute inset-1 rounded-full bg-ember/60 blur-md"
+          />
+          <ShoppingBag aria-hidden="true" className="relative size-[19px]" strokeWidth={1.5} />
           <AnimatePresence>
-            {count > 0 && (
+            {shown > 0 && (
               <motion.span
-                key={count}
-                className="absolute top-1.5 right-1 grid min-w-[18px] place-items-center rounded-full bg-ember px-1 text-[0.68rem] leading-[18px] font-medium text-ink tabular-nums"
+                className="absolute top-1.5 right-1 grid min-w-[18px] place-items-center overflow-hidden rounded-full bg-ember px-1 text-[0.68rem] leading-[18px] font-medium text-ink tabular-nums"
                 initial={{ scale: reducedMotion ? 1 : 0.4, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
               >
-                {count}
+                <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+                  <motion.span
+                    key={shown}
+                    custom={direction}
+                    variants={{
+                      enter: (dir: number) => ({ y: reducedMotion ? 0 : dir * 100 + '%', opacity: 0 }),
+                      center: { y: 0, opacity: 1 },
+                      exit: (dir: number) => ({ y: reducedMotion ? 0 : dir * -100 + '%', opacity: 0 }),
+                    }}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                    className="block"
+                  >
+                    {shown}
+                  </motion.span>
+                </AnimatePresence>
               </motion.span>
             )}
           </AnimatePresence>
-        </button>
+        </motion.button>
 
         <div ref={menuRef} className="relative">
           <button
@@ -138,6 +194,44 @@ export function TopBar() {
                   <RotateCcw aria-hidden="true" className="size-4 text-sage" />
                   {resolveText({ k: 'startOver' }, lang)}
                 </button>
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={sound}
+                  onClick={() => setSound(!sound)}
+                  className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm text-bone transition-colors hover:bg-bone/5"
+                >
+                  {sound ? <Volume2 aria-hidden="true" className="size-4 text-ember" /> : <VolumeX aria-hidden="true" className="size-4 text-sage" />}
+                  <span className="flex-1">{resolveText({ k: 'menuSound' }, lang)}</span>
+                  <MenuSwitch on={sound} />
+                </button>
+                {canSpeak && (
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={listen}
+                    onClick={() => setListen(!listen)}
+                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm text-bone transition-colors hover:bg-bone/5"
+                  >
+                    <Headphones aria-hidden="true" className={`size-4 ${listen ? 'text-ember' : 'text-sage'}`} />
+                    <span className="flex-1">{resolveText({ k: 'menuListen' }, lang)}</span>
+                    <MenuSwitch on={listen} />
+                  </button>
+                )}
+                {hasCustomer && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      forgetCustomer()
+                      setMenuOpen(false)
+                    }}
+                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm text-bone transition-colors hover:bg-bone/5"
+                  >
+                    <Eraser aria-hidden="true" className="size-4 text-sage" />
+                    {resolveText({ k: 'menuForget' }, lang)}
+                  </button>
+                )}
                 <a
                   role="menuitem"
                   href={talkOnWhatsappUrl(cart, transcript)}
@@ -157,5 +251,13 @@ export function TopBar() {
         </div>
       </nav>
     </motion.header>
+  )
+}
+
+function MenuSwitch({ on }: { on: boolean }) {
+  return (
+    <span aria-hidden="true" className={`relative h-4 w-7 rounded-full transition-colors duration-500 ${on ? 'bg-ember/70' : 'bg-bone/15'}`}>
+      <span className={`absolute top-0.5 left-0.5 size-3 rounded-full bg-bone transition-transform duration-500 ${on ? 'translate-x-3' : ''}`} />
+    </span>
   )
 }

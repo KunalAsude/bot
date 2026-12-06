@@ -86,6 +86,9 @@
 :root {
   --tip: 66dvh;
   --base: 99dvh;
+  /* A slight softness on the stick and its ember so the conversation reads first. */
+  --scene-blur: 1.6px;
+  --stick-len: calc((var(--base) - var(--tip)) / 0.702);
 }
 
 @media (max-width: 639px) {
@@ -113,7 +116,7 @@
 .incense-glow {
   position: absolute;
   left: 50%;
-  top: var(--tip);
+  top: calc(var(--tip) + var(--burn-shift, 0px));
   width: min(90vw, 760px);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
@@ -132,11 +135,11 @@
 @keyframes stick-appear {
   from {
     opacity: 0;
-    filter: brightness(0.4);
+    filter: brightness(0.4) blur(var(--scene-blur));
   }
   to {
     opacity: 1;
-    filter: none;
+    filter: blur(var(--scene-blur));
   }
 }
 
@@ -155,6 +158,10 @@
   .incense-glow {
     animation: none;
   }
+
+  .incense-stick {
+    filter: blur(var(--scene-blur));
+  }
 }
 
 /* ---------- Floating conversation ---------- */
@@ -162,7 +169,8 @@
   --header-h: calc(env(safe-area-inset-top) + 3.75rem);
   position: absolute;
   inset: var(--header-h) 0 auto 0;
-  height: calc(var(--tip) - 2.25rem - var(--header-h));
+  /* Messages fill the screen from the top bar down to the input dock, over the stick. */
+  height: calc(100% - var(--dock-h, 8rem) - var(--header-h));
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -419,4 +427,66 @@
 
 .group:hover .pack-wrap {
   transform: translateY(-1.4cqh);
+}
+
+/* A freshly added receipt line glows warm, then settles. */
+@keyframes receipt-flash {
+  from {
+    background-color: rgba(200, 105, 42, 0.22);
+  }
+  to {
+    background-color: rgba(200, 105, 42, 0);
+  }
+}
+
+.receipt-flash {
+  animation: receipt-flash 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ---------- The stick burns down (lib/use-burn-down.ts, lib/scene-geometry.ts BURN_*) ----------
+   Over about 20 minutes the photo's tip is covered from the top and a small ember sprite moves down with it.
+   --burn goes 0 to 1; the photo coordinates are fractions of the 1408 x 768 image. */
+.burn-frame {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--tip) - var(--stick-len) * 0.208);
+  height: var(--stick-len);
+  aspect-ratio: 1408 / 768;
+  transform: translateX(-50%);
+}
+
+.burn-ember {
+  position: absolute;
+  left: 49.75%;
+  top: calc(22.1% + var(--burn, 0) * 6.75%);
+  width: 1.15%;
+  aspect-ratio: 1 / 1.7;
+  transform: translate(-50%, -50%);
+  border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(ellipse at 50% 62%, #ffe3b4 0%, #f2994d 38%, rgba(200, 105, 42, 0.35) 72%, transparent 100%);
+  box-shadow: 0 0 14px 5px rgba(200, 105, 42, 0.32);
+  mix-blend-mode: screen;
+  filter: blur(1px);
+  opacity: 0;
+  transition: opacity 3s ease;
+}
+
+.scene.burn-sprite .burn-ember {
+  opacity: 1;
+  animation: glow-breathe 5s ease-in-out infinite;
+}
+
+.scene.is-burning {
+  --burn-shift: calc((0.016 + var(--burn, 0) * 0.0675) * var(--stick-len));
+}
+
+.scene.is-burning .incense-stick {
+  -webkit-mask-image:
+    radial-gradient(ellipse 15% 58% at 50% 56%, #000 55%, transparent 100%),
+    linear-gradient(to bottom, transparent calc(21.4% + var(--burn, 0) * 6.75%), #000 calc(22.9% + var(--burn, 0) * 6.75%));
+  mask-image:
+    radial-gradient(ellipse 15% 58% at 50% 56%, #000 55%, transparent 100%),
+    linear-gradient(to bottom, transparent calc(21.4% + var(--burn, 0) * 6.75%), #000 calc(22.9% + var(--burn, 0) * 6.75%));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }

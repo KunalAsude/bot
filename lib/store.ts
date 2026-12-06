@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { clampQty } from '@/lib/commerce'
-import type { CartLine, ChatMessage, Chip, Flow, Lang, Lead, Order } from '@/lib/types'
+import type { CartLine, ChatMessage, Chip, Customer, Flow, Lang, Lead, Order } from '@/lib/types'
 
 const MAX_TRANSCRIPT_LINES = 40
 
@@ -91,6 +91,7 @@ interface ChatState {
   setFlow: (flow: Flow) => void
   pushTranscript: (line: string) => void
   setBusy: (busy: boolean) => void
+  updateMessage: (id: string, update: (message: ChatMessage) => ChatMessage) => void
 }
 
 export const useChatStore = create<ChatState>()(
@@ -109,6 +110,8 @@ export const useChatStore = create<ChatState>()(
       pushTranscript: (line) =>
         set((state) => ({ transcript: [...state.transcript, line].slice(-MAX_TRANSCRIPT_LINES) })),
       setBusy: (busy) => set({ busy }),
+      updateMessage: (id, update) =>
+        set((state) => ({ messages: state.messages.map((message) => (message.id === id ? update(message) : message)) })),
     }),
     {
       name: 'sai-tattva-chat',
@@ -121,5 +124,57 @@ export const useChatStore = create<ChatState>()(
         transcript: state.transcript,
       }),
     },
+  ),
+)
+
+/** Transient visual-effect signals (not persisted): the add-to-cart flight, bag pulse and smoke gust. */
+interface FxState {
+  /** Items still in the air; the bag badge shows the cart count minus these until they land. */
+  held: number
+  /** Bumps once per arrival; the top bar reacts with a bump and glow. */
+  bagPulse: number
+  /** Bumps once per arrival; the smoke canvas answers with a gentle gust. */
+  gust: number
+  lastAddAt: number
+  /** Extra downward shift of the stick tip (share of viewport height) as the stick burns; the smoke origin follows it. */
+  tipShift: number
+  /** The product whose fragrance gently tints the smoke; `tintAt` changes on every new request. */
+  tintId: string | null
+  tintAt: number
+}
+
+export const useFxStore = create<FxState>()(() => ({
+  held: 0,
+  bagPulse: 0,
+  gust: 0,
+  lastAddAt: 0,
+  tipShift: 0,
+  tintId: null,
+  tintAt: 0,
+}))
+
+interface PrefsState {
+  sound: boolean
+  listen: boolean
+  customer: Customer | null
+  setSound: (sound: boolean) => void
+  setListen: (listen: boolean) => void
+  rememberCustomer: (customer: Customer) => void
+  forgetCustomer: () => void
+}
+
+/** Visitor preferences kept on this device: sound and spoken replies (both off by default) and remembered delivery details. */
+export const usePrefsStore = create<PrefsState>()(
+  persist(
+    (set) => ({
+      sound: false,
+      listen: false,
+      customer: null,
+      setSound: (sound) => set({ sound }),
+      setListen: (listen) => set({ listen }),
+      rememberCustomer: (customer) => set({ customer }),
+      forgetCustomer: () => set({ customer: null }),
+    }),
+    { name: 'sai-tattva-prefs', storage: createJSONStorage(() => guardedStorage(() => localStorage)) },
   ),
 )

@@ -1,8 +1,10 @@
 'use client'
 
+import { FreeShipNudge } from '@/components/chat/free-ship-nudge'
 import { sendInput } from '@/lib/chat-actions'
-import { cartDetails, cartSubtotal, FREE_SHIPPING_ABOVE } from '@/lib/commerce'
-import { useCartStore, useChatStore } from '@/lib/store'
+import { cartDetails, cartSubtotal } from '@/lib/commerce'
+import { newestFirst, ritualFor } from '@/lib/ritual'
+import { useCartStore, useChatStore, useFxStore } from '@/lib/store'
 import { formatINR, productLabel, resolveText } from '@/lib/text'
 import { cartOrderUrl } from '@/lib/whatsapp'
 
@@ -21,7 +23,7 @@ export function CartCard() {
   }
 
   const subtotal = cartSubtotal(lines)
-  const remainingForFreeShipping = FREE_SHIPPING_ABOVE - subtotal
+  const ritual = ritualFor(newestFirst(lines))
 
   return (
     <section className="glass-soft w-full rounded-[18px] p-4 sm:p-5">
@@ -47,7 +49,11 @@ export function CartCard() {
               <button
                 type="button"
                 aria-label={resolveText({ k: 'increase' }, lang)}
-                onClick={() => setQty(product.id, qty + 1)}
+                onClick={() => {
+                  setQty(product.id, qty + 1)
+                  // No flight from the cart itself, only a soft pulse on the bag.
+                  useFxStore.setState((state) => ({ bagPulse: state.bagPulse + 1 }))
+                }}
                 className="grid size-11 place-items-center rounded-full border border-bone/15 text-bone focus-visible:outline-2 focus-visible:outline-ember"
               >
                 +
@@ -68,12 +74,21 @@ export function CartCard() {
         <span>{resolveText({ k: 'subtotal' }, lang)}</span>
         <span className="text-lg">{formatINR(subtotal)}</span>
       </div>
-      <p className="mt-1 text-sm text-sage">
-        {remainingForFreeShipping > 0
-          ? resolveText({ k: 'freeShipAdd', v: { amount: formatINR(remainingForFreeShipping) } }, lang)
-          : resolveText({ k: 'freeShipDone' }, lang)}
-      </p>
-      <p className="mt-3 text-sm leading-relaxed text-sage">{resolveText({ k: 'pairing' }, lang)}</p>
+      <FreeShipNudge />
+      {ritual ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            void sendInput({ kind: 'action', action: { t: 'know', id: ritual.id } }, resolveText(ritual.label, lang))
+          }
+          className="mt-3 min-h-11 text-left text-sm leading-relaxed text-sage underline decoration-sage/40 underline-offset-4 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-ember disabled:opacity-50"
+        >
+          {resolveText(ritual.label, lang)}
+        </button>
+      ) : (
+        <p className="mt-3 text-sm leading-relaxed text-sage">{resolveText({ k: 'pairing' }, lang)}</p>
+      )}
 
       <div className="mt-4 flex flex-wrap gap-2">
         <button

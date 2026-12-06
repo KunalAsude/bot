@@ -1,9 +1,9 @@
 'use client'
 
+import { AddToCartButton } from '@/components/chat/add-button'
 import { PackVisual } from '@/components/chat/product-card'
 import { PRODUCT_BY_ID } from '@/data/products'
 import type { CopyKey } from '@/data/copy'
-import { sendInput } from '@/lib/chat-actions'
 import { useChatStore } from '@/lib/store'
 import { formatINR, productName, resolveText } from '@/lib/text'
 import type { Occasion } from '@/lib/types'
@@ -17,7 +17,6 @@ const OCCASION_KEY: Record<Occasion, CopyKey> = {
 
 export function DetailCard({ id }: { id: string }) {
   const lang = useChatStore((state) => state.lang)
-  const busy = useChatStore((state) => state.busy)
   const product = PRODUCT_BY_ID[id]
   if (!product) return null
 
@@ -44,19 +43,7 @@ export function DetailCard({ id }: { id: string }) {
 
       <div className="mt-4 flex items-center justify-between gap-3">
         <p className="text-lg text-bone">{formatINR(product.price)}</p>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() =>
-            void sendInput(
-              { kind: 'action', action: { t: 'add', id } },
-              resolveText({ k: 'echoAdd', v: { name } }, lang),
-            )
-          }
-          className="min-h-11 rounded-full bg-bone px-5 text-sm font-medium text-ink transition-colors duration-500 hover:bg-ember focus-visible:outline-2 focus-visible:outline-ember disabled:opacity-50"
-        >
-          {resolveText({ k: 'addToCart' }, lang)}
-        </button>
+        <AddToCartButton productId={id} name={name} lang={lang} />
       </div>
     </article>
   )

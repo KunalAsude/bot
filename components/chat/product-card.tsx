@@ -1,7 +1,7 @@
 'use client'
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { AddToCartButton } from '@/components/chat/add-button'
 import { useChatStore } from '@/lib/store'
 
 import type { CSSProperties } from 'react'
@@ -80,17 +80,10 @@ export function ProductCarousel({ items, lang }: { items: ProductItem[]; lang: L
 
 function ProductCard({ item, lang }: { item: ProductItem; lang: Lang }) {
   const busy = useChatStore((state) => state.busy)
-  const [justAdded, setJustAdded] = useState(false)
   const product = PRODUCT_BY_ID[item.id]
   if (!product) return null
   const name = productName(product, lang)
   const off = discountPercent(product.price, product.mrp)
-
-  const add = () => {
-    setJustAdded(true)
-    window.setTimeout(() => setJustAdded(false), 1800)
-    void sendInput({ kind: 'action', action: { t: 'add', id: product.id } }, resolveText({ k: 'echoAdd', v: { name } }, lang))
-  }
 
   return (
     <article className="glass-soft group flex w-[208px] flex-col gap-3 rounded-[18px] p-2.5 sm:w-[220px]">
@@ -122,28 +115,7 @@ function ProductCard({ item, lang }: { item: ProductItem; lang: Lang }) {
           {resolveText({ k: 'knowMore' }, lang)}
         </button>
       </div>
-      <button
-        type="button"
-        disabled={busy && !justAdded}
-        onClick={add}
-        aria-live="polite"
-        className={`relative min-h-11 overflow-hidden rounded-full text-sm font-medium transition-colors duration-700 focus-visible:outline-2 focus-visible:outline-ember disabled:opacity-60 ${
-          justAdded ? 'bg-ember/20 text-ember' : 'bg-bone text-ink hover:bg-ember'
-        }`}
-      >
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span
-            key={justAdded ? 'added' : 'add'}
-            className="block"
-            initial={{ y: '110%', opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: '-110%', opacity: 0 }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {justAdded ? `${resolveText({ k: 'addedShort' }, lang)} ✓` : resolveText({ k: 'addToCart' }, lang)}
-          </motion.span>
-        </AnimatePresence>
-      </button>
+      <AddToCartButton productId={product.id} name={name} lang={lang} wide />
     </article>
   )
 }

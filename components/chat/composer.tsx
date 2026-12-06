@@ -112,6 +112,7 @@ export function Composer() {
 
         <button
           type="submit"
+          data-composer-send=""
           disabled={busy || !value.trim()}
           aria-label={resolveText({ k: 'send' }, lang)}
           className="grid size-11 shrink-0 place-items-center rounded-full bg-ember text-ink transition-[opacity,transform] duration-500 focus-visible:outline-2 focus-visible:outline-bone enabled:hover:scale-105 disabled:opacity-30"

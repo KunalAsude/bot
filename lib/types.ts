@@ -21,7 +21,7 @@ export type Strength = 'light' | 'medium' | 'strong'
 export type PayMethod = 'upi' | 'cod' | 'card'
 export type DealerQty = 'under50' | 'mid' | 'high'
 export type FinderStep = 'occasion' | 'mood' | 'strength'
-export type CheckoutStep = 'name' | 'mobile' | 'address' | 'pincode' | 'payment' | 'review'
+export type CheckoutStep = 'saved' | 'name' | 'mobile' | 'address' | 'pincode' | 'payment' | 'review'
 export type DealerStep = 'name' | 'shop' | 'place' | 'products' | 'qty' | 'mobile' | 'review'
 export type Topic =
   | 'explore'
@@ -68,6 +68,7 @@ export type Action =
   | { t: 'checkout' }
   | { t: 'pay'; method: PayMethod }
   | { t: 'edit'; step: CheckoutStep }
+  | { t: 'saved'; use: boolean }
   | { t: 'confirm' }
   | { t: 'back' }
   | { t: 'dealer-group'; id: GroupId }
@@ -91,7 +92,18 @@ export interface PricedLine {
   unit: number
 }
 
+/** Delivery details remembered on this device after a confirmed order. */
+export interface Customer {
+  name: string
+  mobile: string
+  address: string
+  pincode: string
+  city?: string
+}
+
 export interface Draft {
+  /** Set only while asking "same address as last time?". */
+  saved?: Customer
   lines: PricedLine[]
   total: number
   name?: string
@@ -187,6 +199,7 @@ export interface EngineContext {
   flow: Flow
   transcript: string[]
   now: number
+  customer?: Customer | null
 }
 
 export interface EngineResult {

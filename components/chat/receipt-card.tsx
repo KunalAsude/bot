@@ -1,7 +1,9 @@
 'use client'
 
+import { FreeShipNudge } from '@/components/chat/free-ship-nudge'
 import { PRODUCT_BY_ID } from '@/data/products'
-import { useChatStore } from '@/lib/store'
+import { useState } from 'react'
+import { useChatStore, useFxStore } from '@/lib/store'
 import { formatINR, productLabel, resolveText } from '@/lib/text'
 
 export function ReceiptCard({ lines }: { lines: { id: string; qty: number }[] }) {
@@ -16,18 +18,25 @@ export function ReceiptCard({ lines }: { lines: { id: string; qty: number }[] })
       <h3 className="text-xs tracking-wider text-sage uppercase">{resolveText({ k: 'addedTitle' }, lang)}</h3>
       <ul className="mt-3 space-y-2 text-bone">
         {priced.map((line) => (
-          <li key={line.id} className="flex items-baseline justify-between gap-3">
-            <span>
-              {productLabel(line.id, lang)} × {line.qty}
-            </span>
-            <span className="tabular-nums">{formatINR(line.amount)}</span>
-          </li>
+          <ReceiptLine key={`${line.id}-${line.qty}`} label={`${productLabel(line.id, lang)} × ${line.qty}`} amount={line.amount} />
         ))}
       </ul>
       <p className="mt-3 flex items-baseline justify-between border-t border-bone/10 pt-3 text-bone">
         <span>{resolveText({ k: 'total' }, lang)}</span>
         <span className="text-lg tabular-nums">{formatINR(total)}</span>
       </p>
+      <FreeShipNudge />
     </section>
+  )
+}
+
+/** A line that was just added glows warmly for a moment; lines restored from an earlier visit stay calm. */
+function ReceiptLine({ label, amount }: { label: string; amount: number }) {
+  const [fresh] = useState(() => Date.now() - useFxStore.getState().lastAddAt < 4000)
+  return (
+    <li className={`-mx-2 flex items-baseline justify-between gap-3 rounded-lg px-2 ${fresh ? 'receipt-flash' : ''}`}>
+      <span>{label}</span>
+      <span className="tabular-nums">{formatINR(amount)}</span>
+    </li>
   )
 }

@@ -9,11 +9,15 @@ const instrumentSerif = Instrument_Serif({
   weight: '400',
   style: ['normal', 'italic'],
   variable: '--font-instrument',
+  display: 'swap',
 })
 const tiroDevanagari = Tiro_Devanagari_Hindi({
   subsets: ['devanagari'],
   weight: '400',
   variable: '--font-tiro',
+  display: 'swap',
+  // Only Hindi and Marathi need it; English visitors shouldn't wait on it.
+  preload: false,
 })
 
 export const metadata: Metadata = {
@@ -21,6 +25,19 @@ export const metadata: Metadata = {
   description:
     'Shop Sai Tattva agarbatti, dhoop and prasad boxes hand-rolled in Shirdi, through a calm devotional chat assistant. Order, check out and send dealer enquiries in English, हिंदी or मराठी.',
   generator: 'v0.app',
+  openGraph: {
+    type: 'website',
+    siteName: 'Sai Tattva',
+    title: 'Sai Tattva · Shirdi | चलो साई की ओर',
+    description: 'Agarbatti, dhoop and prasad boxes hand-rolled in Shirdi. Chat with Sahayak in English, हिंदी or मराठी.',
+    locale: 'en_IN',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Sai Tattva · Shirdi | चलो साई की ओर',
+    description: 'Agarbatti, dhoop and prasad boxes hand-rolled in Shirdi. Chat with Sahayak in English, हिंदी or मराठी.',
+  },
+  appleWebApp: { capable: true, title: 'Sai Tattva', statusBarStyle: 'black-translucent' },
 }
 
 export const viewport: Viewport = {
